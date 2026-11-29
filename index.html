@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#234b86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FCBC">
+<title>Fenton Crossing Bible Chapel App</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a single phone-width column with a fixed tab bar; each tab is a stack of plain cards,
+   with one filled "river" card per screen for the thing to do next. */
+:root{
+  --bg:#f2f4f8; --surface:#ffffff; --ink:#16233a; --muted:#566178;
+  --accent:#234b86; --accent-ink:#ffffff; --gold:#ffc20f; --label:#234b86; --line:#d8dee8; --soft:#e7ecf4; --brand:#234b86;
+  --display:"Newsreader", Georgia, "Times New Roman", serif;
+  --body:"Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1524; --surface:#162035; --ink:#e9edf5; --muted:#9daac2;
+    --accent:#234b86; --accent-ink:#ffffff; --gold:#ffc20f; --label:#ffc20f; --line:#26334d; --soft:#1e2b45; --brand:#234b86;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1524; --surface:#162035; --ink:#e9edf5; --muted:#9daac2;
+  --accent:#234b86; --accent-ink:#ffffff; --gold:#ffc20f; --label:#ffc20f; --line:#26334d; --soft:#1e2b45; --brand:#234b86;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+header.top{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--brand);color:#fff}
+header.top img{height:52px;width:auto;display:block;max-width:72%}
+.brand{font-family:var(--display);font-weight:600;font-size:1.3rem;line-height:1.15;letter-spacing:-.01em}
+.brand small{display:block;font-family:var(--body);font-weight:600;font-size:.68rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--label);margin-top:2px}
+
+main{flex:1;overflow-y:auto;padding:18px 16px 28px;-webkit-overflow-scrolling:touch}
+section.view{display:none;flex-direction:column;gap:14px}
+section.view.on{display:flex}
+h1{font-family:var(--display);font-weight:600;font-size:1.7rem;line-height:1.15;margin:4px 0 0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:1.2rem;line-height:1.2;margin:0;text-wrap:balance}
+h3{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:10px 2px -4px}
+p{margin:0}
+.lede{color:var(--muted);max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;
+  flex-direction:column;gap:10px}
+.card.river{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card.river .meta{color:rgba(255,255,255,.85)}
+.card.river .eyebrow{color:var(--gold)}
+.eyebrow{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--label)}
+.meta{font-size:.88rem;color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.btn{font:inherit;font-weight:600;font-size:.92rem;border-radius:10px;padding:10px 14px;border:1px solid var(--accent);
+  background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-flex;
+  align-items:center;gap:8px;min-height:42px}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--line)}
+:root[data-theme="dark"] .btn.ghost{color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--ink)}}
+.card.river .btn{background:#fff;color:#234b86;border-color:#fff}
+.card.river .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{
+  outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--accent)}
+:root[data-theme="dark"] a:not(.btn){color:#a9c4f2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) a:not(.btn){color:#a9c4f2}}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.live{background:#fff;color:#234b86}
+.pill.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#c0392b}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.list li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0;padding-top:2px}
+.list li:last-child{padding-bottom:2px}
+.list .t{font-weight:600;line-height:1.3}
+.list .grow{min-width:0;flex:1}
+.datebox{flex:none;width:46px;text-align:center;border-radius:10px;background:var(--soft);padding:5px 0;line-height:1.1}
+.datebox b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.datebox span{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.iconbtn{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+  color:var(--accent);cursor:pointer;display:grid;place-items:center}
+:root[data-theme="dark"] .iconbtn{color:#a9c4f2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .iconbtn{color:#a9c4f2}}
+.iconbtn.playing{background:var(--accent);color:#fff;border-color:var(--accent)}
+input[type=search],input[type=text],input[type=date],textarea{font:inherit;width:100%;padding:11px 12px;border-radius:10px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+label{font-size:.85rem;font-weight:600;display:flex;flex-direction:column;gap:6px}
+audio{width:100%}
+.player{position:sticky;top:-18px;z-index:2}
+details{border-top:1px solid var(--line);padding:12px 0}
+details:first-of-type{border-top:0;padding-top:2px}
+details:last-of-type{padding-bottom:2px}
+summary{font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-weight:400;font-size:1.2rem;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin-top:8px;color:var(--muted);max-width:60ch}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:12px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;max-width:60ch}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);
+  font-weight:700;font-size:.82rem;display:grid;place-items:center;margin-top:1px}
+.keyline{font-family:var(--display);font-weight:600;font-size:1.35rem;text-align:center;padding:14px 10px;
+  border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);line-height:1.2}
+.check{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);background:var(--surface);cursor:pointer;
+  display:grid;place-items:center;color:transparent;padding:0}
+.check[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.note{font-size:.84rem;color:var(--muted)}
+.addr{font-weight:600;user-select:all;overflow-wrap:anywhere}
+nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);
+  padding:6px 4px 8px}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;text-decoration:none;
+  color:var(--muted);font-size:.66rem;font-weight:600;border-radius:10px;min-width:0}
+nav.tabs a[aria-current=page]{color:var(--accent)}
+:root[data-theme="dark"] nav.tabs a[aria-current=page]{color:#a9c4f2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) nav.tabs a[aria-current=page]{color:#a9c4f2}}
+nav.tabs svg{width:23px;height:23px}
+.acct{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  border:1.5px solid rgba(255,255,255,.55);text-decoration:none}
+.acct[aria-current=page]{background:var(--gold);border-color:var(--gold);color:#16233a}
+.acct svg{width:22px;height:22px}
+.preview{border-left:4px solid var(--gold);background:var(--soft);border-radius:8px;padding:10px 12px;font-size:.88rem}
+.preview b{display:block;font-size:.72rem;letter-spacing:.11em;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:600;font-size:.95rem;min-height:42px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+select{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 .wide{grid-column:1/-1}
+.switch{flex:none;width:50px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch[aria-checked=true]{background:var(--accent)}
+.switch[aria-checked=true]::after{left:23px}
+.sub{padding-left:14px;border-left:2px solid var(--line)}
+.push{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:12px}
+.push .ico{flex:none;width:36px;height:36px;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:var(--gold)}
+.push .ico svg{width:20px;height:20px}
+.push .ttl{font-weight:700;font-size:.92rem;line-height:1.25}
+.push .bdy{font-size:.88rem;line-height:1.35}
+.push .src{font-size:.72rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+nav.tabs{grid-template-columns:repeat(6,1fr)!important}
+.demo{background:var(--gold);color:#16233a;font-size:.78rem;font-weight:600;text-align:center;padding:5px 12px}
+.toasts{position:absolute;left:12px;right:12px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:5;pointer-events:none}
+.toast{pointer-events:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;
+  box-shadow:0 8px 24px rgba(10,20,40,.25)}
+.app{position:relative}
+.xbtn{font:inherit;font-size:.82rem;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;
+  padding:6px 10px;cursor:pointer;min-height:36px}
+.checkrow{flex-direction:row!important;align-items:center;gap:10px!important;font-weight:500}
+.checkrow input{width:20px;height:20px;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.btn,.iconbtn,.check{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <img src="logo.png" alt="Fenton Crossing Bible Chapel" width="846" height="189">
+    <a class="acct" href="#account" id="acctLink" aria-label="Your account and notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></a>
+  </header>
+  <div class="demo">Demo site. Nothing is sent and no email goes out.</div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <main id="main">
+
+    <!-- HOME -->
+    <section class="view" id="v-home">
+      <div class="card river" id="nextCard"></div>
+
+      <div class="card">
+        <div class="eyebrow">Latest sermon</div>
+        <h2 id="latestTitle"></h2>
+        <p class="meta" id="latestMeta"></p>
+        <div class="row"><a class="btn ghost" href="#sermons">Listen in Sermons</a></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Today's reading</div>
+        <div class="row between">
+          <h2 id="homeReading"></h2>
+          <a class="btn ghost" id="homeReadLink" target="_blank" rel="noopener">Read</a>
+        </div>
+        <p class="meta" id="homeReadingMeta"></p>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">New here?</div>
+        <h2>Your Eternal Destiny: How to Be Certain</h2>
+        <p class="meta">A short explanation of how a person can be sure of eternal life.</p>
+        <div class="row"><a class="btn ghost" href="#faith">Read it</a></div>
+      </div>
+
+      <div class="card" id="homeAnnounce" hidden>
+        <div class="eyebrow">Announcements</div>
+        <ul class="list" id="homeAnnounceList"></ul>
+      </div>
+    </section>
+
+    <!-- SERMONS -->
+    <section class="view" id="v-sermons">
+      <h1>Sermons</h1>
+      <p class="lede">Sunday messages from the Family Bible Hour. The 25 most recent are here; the full archive goes back to 2009.</p>
+      <div class="card player" id="playerCard" hidden>
+        <div class="eyebrow">Now playing</div>
+        <div class="t" id="nowTitle" style="font-weight:600"></div>
+        <audio id="audio" controls preload="none"></audio>
+        <p class="note" id="audioFallback" hidden>This recording could not play inside the app here.
+          <a id="audioLink" target="_blank" rel="noopener">Open the recording</a></p>
+      </div>
+      <label for="sermonSearch">Find a sermon
+        <input type="search" id="sermonSearch" placeholder="Passage, title, or speaker" autocomplete="off">
+      </label>
+      <div class="card"><ul class="list" id="sermonList"></ul>
+        <p class="note" id="sermonEmpty" hidden>No sermons match that search.</p></div>
+      <a class="btn ghost" href="https://www.fentoncrossing.org/what_we_teach_all.html" target="_blank" rel="noopener">See all sermons on the church site</a>
+    </section>
+
+    <!-- BIBLE -->
+    <section class="view" id="v-bible">
+      <h1>Daily reading</h1>
+      <p class="lede">The whole Bible in a year, Genesis to Revelation, about three chapters a day. Your year starts the day you begin.</p>
+      <div class="card river">
+        <div class="eyebrow" id="planDay"></div>
+        <h2 id="planToday" style="font-size:1.45rem"></h2>
+        <div class="row">
+          <a class="btn" id="planReadLink" target="_blank" rel="noopener">Read today's chapters</a>
+          <button class="btn ghost" id="planDone" type="button"></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row between"><div class="eyebrow">Your progress</div><span class="meta" id="progText"></span></div>
+        <div class="bar"><i id="progBar" style="width:0"></i></div>
+        <p class="note">Check marks are saved on this device only.</p>
+      </div>
+      <div class="card">
+        <div class="row between"><div class="eyebrow">Your year</div><span class="meta" id="planDates"></span></div>
+        <label for="planStart">Start date
+          <input type="date" id="planStart"></label>
+        <p class="note">Already reading, or want to begin on a set day? Change the date and the readings shift to match. Your check marks stay.</p>
+        <div class="row"><button class="btn ghost" id="planReset" type="button">Start over today</button></div>
+      </div>
+      <h3>Around today</h3>
+      <div class="card"><ul class="list" id="planWeek"></ul></div>
+    </section>
+
+    <!-- GATHER -->
+    <section class="view" id="v-gather">
+      <h1>Gather</h1>
+      <p class="lede">Meeting times are Central Time. Sunday meetings are held at the chapel and online; the Wednesday prayer meeting is online only.</p>
+
+      <h3>Next two weeks</h3>
+      <div class="card"><ul class="list" id="upcoming"></ul></div>
+
+      <div class="card" id="announceCard">
+        <div class="eyebrow">Announcements and special events</div>
+        <ul class="list" id="announceList"></ul>
+        <p class="note" id="announceEmpty">Nothing is posted right now.</p>
+      </div>
+
+      <h3>Join online</h3>
+      <div class="card" id="onlineCard"></div>
+
+      <h3>Visit</h3>
+      <div class="card">
+        <h2>855 Gregory Lane</h2>
+        <p class="meta">Fenton, MO 63026. Next to the Fenton City Municipal Complex.</p>
+        <div class="row"><a class="btn ghost" target="_blank" rel="noopener"
+          href="https://www.google.com/maps/search/?api=1&query=855+Gregory+Lane+Fenton+MO+63026">Open in Maps</a></div>
+      </div>
+
+      <div class="card" id="sharedCard" hidden>
+        <div class="eyebrow">Prayer requests shared with the church</div>
+        <ul class="list" id="sharedList"></ul>
+      </div>
+
+      <h3>Prayer request</h3>
+      <div class="card">
+        <p class="meta">Your request goes to the elders. In this demo it is saved to the Elders' desk on this device, and no email is sent.</p>
+        <label for="prayName">Your name (optional)
+          <input type="text" id="prayName" autocomplete="name"></label>
+        <label for="prayText">Request
+          <textarea id="prayText" placeholder="How can we pray for you?"></textarea></label>
+        <label class="checkrow" for="prayShare"><input type="checkbox" id="prayShare"> The elders may share this with the church</label>
+        <div class="row"><button class="btn" id="praySend" type="button">Send to the elders</button>
+          <span class="meta" id="prayStatus" role="status"></span></div>
+      </div>
+    </section>
+
+    <!-- GIVE -->
+    <section class="view" id="v-give">
+      <h1>Give</h1>
+      <div class="preview"><b>Preview</b>Giving is not connected yet. This shows how the screen could look once the church chooses a giving provider. No money can be sent from here.</div>
+      <div class="card">
+        <div class="eyebrow">Amount</div>
+        <div class="chips" id="giveAmounts"></div>
+        <label for="giveOther" id="giveOtherWrap" hidden>Other amount, in dollars
+          <input type="text" id="giveOther" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+        <div class="eyebrow">How often</div>
+        <div class="chips" id="giveFreq"></div>
+        <label for="giveFund">Fund
+          <select id="giveFund"></select></label>
+        <p class="meta" id="giveSummary"></p>
+        <div class="row"><button class="btn" id="giveBtn" type="button">Continue to secure giving</button></div>
+        <p class="note" id="giveNote" hidden>Giving is not connected yet, so nothing was sent. Once it is, this button opens the giving provider's secure page.</p>
+      </div>
+      <div class="card">
+        <div class="eyebrow">How it will work</div>
+        <p class="meta">Card and bank details are entered on the giving provider's secure page, never in this app. The provider sends the receipt and the year-end giving statement.</p>
+      </div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section class="view" id="v-account">
+      <h1>Your account</h1>
+      <div class="preview"><b>Demo</b>This demo is not connected to the church's records. What you enter is saved on this device only and is not sent to anyone.</div>
+      <div class="card">
+        <div class="eyebrow">Contact details</div>
+        <div class="grid2">
+          <label class="wide" for="pfName">Name<input type="text" id="pfName" autocomplete="name"></label>
+          <label class="wide" for="pfEmail">Email<input type="text" id="pfEmail" inputmode="email" autocomplete="email"></label>
+          <label class="wide" for="pfPhone">Phone<input type="text" id="pfPhone" inputmode="tel" autocomplete="tel"></label>
+          <label class="wide" for="pfStreet">Street address<input type="text" id="pfStreet" autocomplete="street-address"></label>
+          <label class="wide" for="pfCity">City<input type="text" id="pfCity" autocomplete="address-level2"></label>
+          <label for="pfState">State<input type="text" id="pfState" autocomplete="address-level1"></label>
+          <label for="pfZip">ZIP<input type="text" id="pfZip" inputmode="numeric" autocomplete="postal-code"></label>
+        </div>
+        <div class="row"><button class="btn" id="pfSave" type="button">Save changes</button><span class="meta" id="pfStatus" role="status"></span></div>
+      </div>
+
+      <h3>Notifications</h3>
+      <div class="card">
+        <ul class="list" id="notifyList"></ul>
+        <p class="meta" id="alertStatus" role="status"></p>
+        <div class="row"><button class="btn" id="alertOn" type="button">Turn on alerts on this device</button>
+          <button class="btn ghost" id="alertTest" type="button">Send a test alert</button></div>
+        <p class="note">In this demo, meeting reminders fire while the app is open or in the background. Alerts that arrive when the app is closed need the push service. On iPhone, add the app to the home screen first.</p>
+      </div>
+
+      <h3>For the elders</h3>
+      <div class="card">
+        <p class="meta">Read prayer requests, post announcements, and send a special notice.</p>
+        <div class="row"><a class="btn ghost" href="#elders">Open the Elders' desk</a></div>
+      </div>
+
+      <h3>How alerts would look</h3>
+      <div class="card" id="pushExamples"></div>
+    </section>
+
+    <!-- ELDERS DESK (demo) -->
+    <section class="view" id="v-elders">
+      <h1>Elders' desk</h1>
+      <div class="preview"><b>Demo</b>Everything here stays on this device. The real version would sit behind an elder sign-in and reach every phone.</div>
+
+      <h3>Prayer requests received</h3>
+      <div class="card"><ul class="list" id="inboxList"></ul>
+        <p class="note" id="inboxEmpty">No requests yet. Send one from the Gather tab to see it arrive here.</p></div>
+
+      <h3>Post an announcement</h3>
+      <div class="card">
+        <label for="annTitle">Title<input type="text" id="annTitle" autocomplete="off"></label>
+        <label for="annDetail">Details (optional)<input type="text" id="annDetail" autocomplete="off"></label>
+        <label for="annDate">Event date (optional)<input type="date" id="annDate"></label>
+        <label class="checkrow" for="annAlert"><input type="checkbox" id="annAlert" checked> Also send it as a special notice</label>
+        <div class="row"><button class="btn" id="annPost" type="button">Post announcement</button>
+          <span class="meta" id="annStatus" role="status"></span></div>
+      </div>
+
+      <h3>Posted announcements</h3>
+      <div class="card"><ul class="list" id="annList"></ul>
+        <p class="note" id="annEmpty">None posted from this device.</p></div>
+    </section>
+
+    <!-- FAITH -->
+    <section class="view" id="v-faith">
+      <h1>Your Eternal Destiny: How to Be Certain</h1>
+      <div class="card">
+        <ol class="steps">
+          <li>Every person is sinful and separated from God.</li>
+          <li>God loves sinners, so He sent His Son, Jesus Christ, to die on the cross in our place.</li>
+          <li>Christ rose again and offers eternal life as a free gift, received by believing in Him.</li>
+          <li>Baptism, good works, and church attendance cannot earn eternal life.</li>
+        </ol>
+        <div class="keyline">Faith Alone in Christ Alone</div>
+        <p class="meta">If you would like help understanding how to be certain of your eternal destiny, the elders would be glad to talk with you:
+          <span class="addr">elders@fentoncrossing.org</span></p>
+        <div class="row"><a class="btn ghost" href="https://www.fentoncrossing.org/gospel2.html" target="_blank" rel="noopener">Read the full page</a></div>
+      </div>
+
+      <h3>What we believe</h3>
+      <div class="card">
+        <div id="beliefs"></div>
+        <p class="note">These are short summaries. <a href="https://www.fentoncrossing.org/what_we_believe.html" target="_blank" rel="noopener">Read the full statement</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</a>
+    <a href="#sermons" data-tab="sermons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>Sermons</a>
+    <a href="#bible" data-tab="bible"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/></svg>Bible</a>
+    <a href="#gather" data-tab="gather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Gather</a>
+    <a href="#give" data-tab="give"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.5C19 15.6 12 20 12 20z"/></svg>Give</a>
+    <a href="#faith" data-tab="faith"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>Faith</a>
+  </nav>
+</div>
+
+<script>
+/* =====================================================================
+   CHURCH SETTINGS: everything someone at the church would update is here.
+   ===================================================================== */
+var CONFIG = {
+  email: "elders@fentoncrossing.org",
+  // Paste the online meeting links here. While a link is blank, the app tells people to ask the elders for it.
+  online: { worship: "", bibleHour: "", prayer: "" },
+  // day: 0 = Sunday ... 6 = Saturday. Times are 24-hour, Central Time.
+  meetings: [
+    { key: "worship",   name: "Worship",                             day: 0, start: "09:30", end: "10:30", where: "At the chapel and online" },
+    { key: "bibleHour", name: "Family Bible Hour and Sunday School", day: 0, start: "11:15", end: "12:15", where: "At the chapel and online" },
+    { key: "prayer",    name: "Prayer Meeting",                      day: 3, start: "19:00", end: "20:00", where: "Online only" }
+  ],
+  // Paste the giving provider's link here when the church has one; the Give button then opens it.
+  giving: { url: "", amounts: [25, 50, 100, 250], funds: ["General fund"] },
+  // Add announcements or special events like: { date: "2026-12-20", title: "Christmas program", detail: "After Family Bible Hour" }
+  announcements: [],
+  // Newest first: [date, title, speaker]. Audio lives at /assets/media/sermons/YYMMDD.mp3 on the church site.
+  sermons: [
+    ["2026-10-11","Special Message: Ecclesiastes","Vince Weibert"],
+    ["2026-10-04","Ephesians 6:10-22","Dave Milliken"],
+    ["2026-09-27","Ephesians 6:1-9","Pavan Kempaiah"],
+    ["2026-09-20","Ephesians 5:22-33","Lee Choo-Kang"],
+    ["2026-09-13","Ephesians 5:1-14","Mark Keller"],
+    ["2026-09-06","Ephesians 4:25-32","Robert Fitzgerald"],
+    ["2026-08-30","Ephesians 4:17-24","Bob Johns"],
+    ["2026-08-23","Ephesians 4:7-16","Pavan Kempaiah"],
+    ["2026-08-16","Ephesians 4:1-6","Lee Choo-Kang"],
+    ["2026-08-09","Ephesians 3:14-21","Mark Keller"],
+    ["2026-08-02","Ephesians 3:1-13","Robert Fitzgerald"],
+    ["2026-07-26","Ephesians 2:17-22","Bob Johns"],
+    ["2026-07-19","Special: Watsonville CA Ministry","Micah Williams"],
+    ["2026-07-12","Ephesians 2:11-16","Mark Keller"],
+    ["2026-07-05","Ephesians 2:8-10","Kevin Fitzgerald"],
+    ["2026-06-28","Ephesians 2:1-7","Pavan Kempaiah"],
+    ["2026-06-21","Ephesians 1:19b-23","Lee Choo-Kang"],
+    ["2026-06-14","Ephesians 1:15-19a","Robert Fitzgerald"],
+    ["2026-06-07","Ephesians 1:11-14","Bob Johns"],
+    ["2026-05-31","Ephesians 1:4-10","Mark Keller"],
+    ["2026-05-24","Ephesians Intro & 1:1-3","Dave Milliken"],
+    ["2026-05-17","Special: Immanuel Mission","Jim Price"],
+    ["2026-05-10","Exodus 18:1-27","Pavan Kempaiah"],
+    ["2026-05-03","Special: Dayspring Bible Camp","Kent Stiles"],
+    ["2026-04-26","Exodus 17:8-16","Lee Choo-Kang"]
+  ],
+  beliefs: [
+    ["The Bible","The Old and New Testaments are inspired by God, without error in the original manuscripts, and the final authority for faith and practice."],
+    ["God","There is one eternal God, existing as three equal persons: Father, Son, and Holy Spirit. He knows all, has all power, is present everywhere, and created all things."],
+    ["Jesus Christ","Jesus is fully God and fully man. He was born of a virgin, lived without sin, died on the cross to pay the penalty for sin, rose bodily, and ascended to heaven."],
+    ["Man","People were made in God's image, but through Adam's sin became sinful and separated from God, and cannot repair that condition themselves."],
+    ["Salvation","Salvation is a gift of God's grace, received by faith in Christ's finished work on the cross and not by works. Those who are born again are secure forever."],
+    ["The Church","The Church is all true believers, indwelt by the Holy Spirit and joined to Christ as His body. It keeps two ordinances: baptism by immersion and the Lord's Supper."],
+    ["The Second Coming","Christ will return personally, and His coming for believers is imminent. A time of great tribulation follows, then His thousand-year reign on earth, and then a new heaven and a new earth."]
+  ]
+};
+
+/* ---------- helpers ---------- */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+var store = {
+  get:function(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set:function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+// Current date and time at the chapel (Central Time), whatever the viewer's own time zone.
+function chapelNow(){
+  var o={y:0,m:0,d:0,h:0,min:0};
+  try{
+    var parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric",day:"numeric",
+      hour:"numeric",minute:"numeric",hour12:false}).formatToParts(new Date());
+    parts.forEach(function(p){
+      if(p.type==="year")o.y=+p.value; if(p.type==="month")o.m=+p.value; if(p.type==="day")o.d=+p.value;
+      if(p.type==="hour")o.h=(+p.value)%24; if(p.type==="minute")o.min=+p.value;
+    });
+  }catch(e){ var n=new Date(); o={y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate(),h:n.getHours(),min:n.getMinutes()}; }
+  o.dayNum=Math.floor(Date.UTC(o.y,o.m-1,o.d)/86400000);
+  o.mins=o.h*60+o.min;
+  return o;
+}
+function dateFromDayNum(n){ return new Date(n*86400000); }
+function fmt(n,opts){ opts.timeZone="UTC"; return new Intl.DateTimeFormat("en-US",opts).format(dateFromDayNum(n)); }
+function toMins(t){ var a=t.split(":"); return (+a[0])*60+(+a[1]); }
+function clock(t){ var a=t.split(":"),h=+a[0],m=a[1]; return ((h+11)%12+1)+":"+m+(h<12?" AM":" PM"); }
+function isoToDayNum(iso){ var a=iso.split("-"); return Math.floor(Date.UTC(+a[0],+a[1]-1,+a[2])/86400000); }
+
+/* ---------- meetings ---------- */
+function upcomingMeetings(days){
+  var now=chapelNow(), out=[];
+  for(var i=0;i<days;i++){
+    var n=now.dayNum+i, dow=dateFromDayNum(n).getUTCDay();
+    CONFIG.meetings.forEach(function(m){
+      if(m.day!==dow) return;
+      var s=toMins(m.start), e=toMins(m.end);
+      if(i===0 && now.mins>=e) return;
+      out.push({m:m, dayNum:n, offset:i, live:(i===0 && now.mins>=s && now.mins<e)});
+    });
+  }
+  out.sort(function(a,b){ return a.dayNum-b.dayNum || toMins(a.m.start)-toMins(b.m.start); });
+  return out;
+}
+function whenLabel(u){
+  if(u.live) return "Happening now";
+  var day = u.offset===0 ? "Today" : u.offset===1 ? "Tomorrow" : fmt(u.dayNum,{weekday:"long"});
+  return day+" at "+clock(u.m.start);
+}
+function joinControl(m){
+  var url=CONFIG.online[m.key];
+  if(url) return '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Join online</a>';
+  return '<a class="btn ghost" href="#gather">How to join online</a>';
+}
+function renderNext(){
+  var list=upcomingMeetings(8), u=list[0];
+  if(!u){ $("nextCard").innerHTML='<h2>Meeting times are on the Gather tab</h2>'; return; }
+  $("nextCard").innerHTML=
+    '<div class="row between"><div class="eyebrow">Next meeting</div>'+(u.live?'<span class="pill live">Live</span>':'')+'</div>'+
+    '<h2 style="font-size:1.55rem">'+esc(u.m.name)+'</h2>'+
+    '<p class="meta">'+esc(whenLabel(u))+(u.live?', until ':' to ')+esc(clock(u.m.end))+' Central<br>'+esc(u.m.where)+'</p>'+
+    '<div class="row">'+joinControl(u.m)+'<a class="btn ghost" href="#gather">All meetings</a></div>';
+}
+function renderUpcoming(){
+  $("upcoming").innerHTML=upcomingMeetings(14).map(function(u){
+    return '<li><div class="datebox"><span>'+esc(fmt(u.dayNum,{month:"short"}))+'</span><b>'+esc(fmt(u.dayNum,{day:"numeric"}))+'</b></div>'+
+      '<div class="grow"><div class="t">'+esc(u.m.name)+'</div><div class="meta">'+esc(fmt(u.dayNum,{weekday:"short"}))+' '+
+      esc(clock(u.m.start))+' to '+esc(clock(u.m.end))+' &middot; '+esc(u.m.where)+'</div></div>'+
+      (u.live?'<span class="pill">Now</span>':'')+'</li>';
+  }).join("");
+}
+function renderOnline(){
+  var any=false;
+  var rows=CONFIG.meetings.map(function(m){
+    var url=CONFIG.online[m.key]; if(url) any=true;
+    return '<li><div class="grow"><div class="t">'+esc(m.name)+'</div><div class="meta">'+
+      esc(["Sundays","Mondays","Tuesdays","Wednesdays","Thursdays","Fridays","Saturdays"][m.day])+' '+esc(clock(m.start))+'</div></div>'+
+      (url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Join</a>':'<span class="pill">Link by request</span>')+'</li>';
+  }).join("");
+  $("onlineCard").innerHTML='<ul class="list">'+rows+'</ul>'+
+    (any?'':'<p class="note">Online links are shared by the elders. Write to <span class="addr">'+esc(CONFIG.email)+
+    '</span> and they will send them.</p>');
+}
+function renderAnnouncements(){
+  var today=chapelNow().dayNum;
+  var items=CONFIG.announcements.concat(store.get("fcbc-announce",memAnn)).filter(function(a){ return !a.date || isoToDayNum(a.date)>=today; })
+    .sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); });
+  var html=items.map(function(a){
+    var box=a.date?'<div class="datebox"><span>'+esc(fmt(isoToDayNum(a.date),{month:"short"}))+'</span><b>'+esc(fmt(isoToDayNum(a.date),{day:"numeric"}))+'</b></div>':'';
+    return '<li>'+box+'<div class="grow"><div class="t">'+esc(a.title)+'</div>'+(a.detail?'<div class="meta">'+esc(a.detail)+'</div>':'')+'</div></li>';
+  }).join("");
+  $("announceList").innerHTML=html; $("announceEmpty").hidden=items.length>0;
+  $("homeAnnounceList").innerHTML=html; $("homeAnnounce").hidden=items.length===0;
+}
+
+/* ---------- sermons ---------- */
+function sermonUrl(iso){ return "https://www.fentoncrossing.org/assets/media/sermons/"+iso.slice(2).replace(/-/g,"")+".mp3"; }
+function sermonDate(iso){ return fmt(isoToDayNum(iso),{month:"short",day:"numeric",year:"numeric"}); }
+var playingIso=null;
+function renderSermons(){
+  var q=$("sermonSearch").value.trim().toLowerCase();
+  var rows=CONFIG.sermons.filter(function(s){ return !q || (s[1]+" "+s[2]+" "+sermonDate(s[0])).toLowerCase().indexOf(q)>-1; });
+  $("sermonList").innerHTML=rows.map(function(s){
+    var on=playingIso===s[0];
+    return '<li><div class="grow"><div class="t">'+esc(s[1])+'</div><div class="meta">'+esc(s[2])+' &middot; '+esc(sermonDate(s[0]))+'</div></div>'+
+      '<button class="iconbtn'+(on?' playing':'')+'" type="button" data-play="'+esc(s[0])+'" aria-label="Play '+esc(s[1])+'">'+
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button></li>';
+  }).join("");
+  $("sermonEmpty").hidden=rows.length>0;
+}
+function playSermon(iso){
+  var s=CONFIG.sermons.filter(function(x){return x[0]===iso;})[0]; if(!s) return;
+  var a=$("audio"), url=sermonUrl(iso);
+  playingIso=iso;
+  $("playerCard").hidden=false; $("audioFallback").hidden=true;
+  $("nowTitle").textContent=s[1]+" · "+s[2];
+  $("audioLink").href=url;
+  a.src=url;
+  var p=a.play(); if(p&&p.catch) p.catch(function(){ $("audioFallback").hidden=false; });
+  renderSermons();
+  $("main").scrollTo({top:0,behavior:"auto"});
+}
+
+/* ---------- reading plan ---------- */
+var BOOKS=[["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],["Joshua",24],["Judges",21],["Ruth",4],
+["1 Samuel",31],["2 Samuel",24],["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],["Nehemiah",13],
+["Esther",10],["Job",42],["Psalm",150],["Proverbs",31],["Ecclesiastes",12],["Song of Solomon",8],["Isaiah",66],["Jeremiah",52],
+["Lamentations",5],["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],["Obadiah",1],["Jonah",4],["Micah",7],["Nahum",3],
+["Habakkuk",3],["Zephaniah",3],["Haggai",2],["Zechariah",14],["Malachi",4],
+["Matthew",28],["Mark",16],["Luke",24],["John",21],["Acts",28],["Romans",16],["1 Corinthians",16],["2 Corinthians",13],
+["Galatians",6],["Ephesians",6],["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],["1 Timothy",6],
+["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],
+["3 John",1],["Jude",1],["Revelation",22]];
+var CHAPTERS=[]; BOOKS.forEach(function(b,bi){ for(var c=1;c<=b[1];c++) CHAPTERS.push([bi,c]); }); // 1,189 chapters
+// The whole Bible, Genesis to Revelation, in 365 readings of three or four chapters.
+// Reading 1 falls on the day each person starts, so the year belongs to them, not the calendar.
+var PLAN_DAYS=365;
+function planFor(idx){
+  var total=CHAPTERS.length;
+  var from=Math.floor(idx*total/PLAN_DAYS), to=Math.floor((idx+1)*total/PLAN_DAYS)-1;
+  var parts=[], cur=null;
+  for(var i=from;i<=to;i++){
+    var bi=CHAPTERS[i][0], c=CHAPTERS[i][1];
+    if(cur&&cur.bi===bi) cur.b=c; else { cur={bi:bi,a:c,b:c}; parts.push(cur); }
+  }
+  var ref=parts.map(function(x){
+    var name=BOOKS[x.bi][0]; if(BOOKS[x.bi][1]===1) return name;
+    if(name==="Psalm"&&x.a!==x.b) name="Psalms";
+    return name+" "+x.a+(x.b>x.a?"-"+x.b:"");
+  }).join("; ");
+  return { idx:idx, ref:ref, count:to-from+1 };
+}
+var memStart=null; // used when this device cannot save
+function planStart(today){
+  var v=store.get("fcbc-bible-start",null);
+  if(typeof v==="number") return v;
+  if(memStart===null) memStart=today;
+  store.set("fcbc-bible-start",memStart);
+  return memStart;
+}
+function setPlanStart(n){ memStart=n; store.set("fcbc-bible-start",n); }
+function dayNumToIso(n){ return dateFromDayNum(n).toISOString().slice(0,10); }
+function readUrl(ref){ return "https://www.biblegateway.com/passage/?search="+encodeURIComponent(ref); }
+var resetArmed=false;
+function renderPlan(){
+  var today=chapelNow().dayNum, start=planStart(today), raw=today-start;
+  var done=store.get("fcbc-bible-done",{});
+  var finished=raw>=PLAN_DAYS, waiting=raw<0;
+  var idx=Math.max(0,Math.min(PLAN_DAYS-1,raw)), p=planFor(idx);
+  var dates=fmt(start,{month:"short",day:"numeric",year:"numeric"})+" to "+fmt(start+PLAN_DAYS-1,{month:"short",day:"numeric",year:"numeric"});
+  var label = waiting ? "Starts "+fmt(start,{month:"short",day:"numeric"})+" · Day 1 of "+PLAN_DAYS
+            : finished ? "Year complete · Day "+PLAN_DAYS+" of "+PLAN_DAYS
+            : "Today · Day "+(idx+1)+" of "+PLAN_DAYS;
+  $("homeReading").textContent=p.ref; $("homeReadLink").href=readUrl(p.ref);
+  $("homeReadingMeta").textContent=label.replace("Today · ","")+" through the Bible"+(done[idx]?" · Read":"");
+  $("planDay").textContent=label;
+  $("planToday").textContent=p.ref; $("planReadLink").href=readUrl(p.ref);
+  $("planDone").textContent=done[idx]?"Marked as read":"Mark as read";
+  $("planDone").onclick=function(){ if(done[idx]) delete done[idx]; else done[idx]=true; store.set("fcbc-bible-done",done); renderPlan(); };
+  var count=Object.keys(done).length;
+  $("progText").textContent=count+" of "+PLAN_DAYS+" days read";
+  $("progBar").style.width=(count/PLAN_DAYS*100)+"%";
+  $("planDates").textContent=dates;
+  if(document.activeElement!==$("planStart")) $("planStart").value=dayNumToIso(start);
+  $("planReset").textContent=resetArmed?"Tap again to clear check marks and start today":"Start over today";
+  var html="";
+  for(var i=-3;i<=3;i++){
+    var k=idx+i; if(k<0||k>=PLAN_DAYS) continue;
+    var d=start+k, q=planFor(k), on=!!done[k];
+    html+='<li><div class="datebox"><span>'+esc(fmt(d,{weekday:"short"}))+'</span><b>'+esc(fmt(d,{day:"numeric"}))+'</b></div>'+
+      '<div class="grow"><a class="t" href="'+esc(readUrl(q.ref))+'" target="_blank" rel="noopener">'+esc(q.ref)+'</a>'+
+      '<div class="meta">Day '+(k+1)+(d===today?' · Today':'')+'</div></div>'+
+      '<button class="check" type="button" data-idx="'+k+'" aria-pressed="'+on+'" aria-label="Mark '+esc(q.ref)+' as read">'+
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button></li>';
+  }
+  $("planWeek").innerHTML=html;
+  $("planWeek").onclick=function(e){
+    var b=e.target.closest("[data-idx]"); if(!b) return;
+    var ix=+b.getAttribute("data-idx"); if(done[ix]) delete done[ix]; else done[ix]=true;
+    store.set("fcbc-bible-done",done); renderPlan();
+  };
+}
+function initPlanControls(){
+  $("planStart").addEventListener("change",function(){
+    var v=$("planStart").value; if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    setPlanStart(isoToDayNum(v)); renderPlan();
+  });
+  $("planReset").addEventListener("click",function(){
+    if(!resetArmed){ resetArmed=true; renderPlan(); setTimeout(function(){ resetArmed=false; renderPlan(); },4000); return; }
+    resetArmed=false; store.set("fcbc-bible-done",{}); setPlanStart(chapelNow().dayNum); renderPlan();
+  });
+}
+
+/* ---------- alerts: real device notifications where allowed, an on-screen banner always ---------- */
+var swReg=null;
+function alertsSupported(){ return ("Notification" in window) && ("serviceWorker" in navigator); }
+function alertsOn(){ try{ return alertsSupported() && Notification.permission==="granted" && !!swReg; }catch(e){ return false; } }
+function toast(kind,title,body){
+  var el=document.createElement("div"); el.className="toast";
+  el.innerHTML='<div class="push" style="padding:0;background:none;flex:1"><div class="ico">'+BELL+'</div><div style="min-width:0;flex:1">'+
+    '<div class="src"><span>Fenton Crossing · '+esc(kind)+'</span><span>now</span></div><div class="ttl">'+esc(title)+'</div>'+
+    (body?'<div class="bdy">'+esc(body)+'</div>':'')+'</div></div>';
+  $("toasts").appendChild(el);
+  while($("toasts").children.length>3) $("toasts").removeChild($("toasts").firstChild);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },6000);
+}
+function sendAlert(kind,title,body,hash){
+  toast(kind,title,body);
+  if(alertsOn()){
+    try{ swReg.showNotification(title,{body:body||"",icon:"icon-192.png",badge:"icon-192.png",tag:kind+"-"+Date.now(),data:{hash:hash||"home"}}); }catch(e){}
+  }
+}
+function renderAlertStatus(){
+  var t, showOn=false;
+  if(!alertsSupported()||!swReg){ t="This browser or page cannot show device alerts, so alerts appear as banners inside the app."; }
+  else if(Notification.permission==="granted"){ t="Alerts are on for this device."; }
+  else if(Notification.permission==="denied"){ t="Alerts are blocked for this site. Allow notifications in your browser settings, then reload."; }
+  else { t="Alerts are off on this device."; showOn=true; }
+  $("alertStatus").textContent=t; $("alertOn").hidden=!showOn;
+}
+function initAlerts(){
+  if("serviceWorker" in navigator){
+    try{ navigator.serviceWorker.register("sw.js").then(function(r){ swReg=r; renderAlertStatus(); },function(){ renderAlertStatus(); }); }catch(e){}
+  }
+  $("alertOn").addEventListener("click",function(){
+    try{ Notification.requestPermission().then(function(){ renderAlertStatus(); if(alertsOn()) sendAlert("Alerts","Alerts are on","You will get the reminders you chose.","account"); }); }catch(e){ renderAlertStatus(); }
+  });
+  $("alertTest").addEventListener("click",function(){ sendAlert("Test alert","This is a test alert","If you can read this, alerts work on this device.","account"); });
+  renderAlertStatus();
+}
+// Meeting reminders: 15 minutes before each meeting the person chose, once per meeting.
+function checkReminders(){
+  if(!notify.meetings) return;
+  var now=chapelNow();
+  CONFIG.meetings.forEach(function(m){
+    if(m.day!==dateFromDayNum(now.dayNum).getUTCDay() || !notify["m_"+m.key]) return;
+    var until=toMins(m.start)-now.mins; if(until<=0||until>15) return;
+    var key=m.key+"-"+now.dayNum, fired=store.get("fcbc-fired",firedMem);
+    if(fired[key]) return;
+    var keep={}; keep[key]=true; store.set("fcbc-fired",keep); firedMem[key]=true;
+    sendAlert("Meeting reminder",m.name+" starts in "+until+(until===1?" minute":" minutes"),clock(m.start)+". "+m.where+".","gather");
+  });
+}
+var firedMem={};
+
+/* ---------- prayer requests and the Elders' desk (demo: this device only, no email) ---------- */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function whenText(ms){ try{ return new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(ms)); }catch(e){ return ""; } }
+function renderPrayers(){
+  var all=store.get("fcbc-prayers",memPrayers);
+  $("inboxList").innerHTML=all.map(function(r){
+    return '<li style="align-items:flex-start"><div class="grow"><div class="t">'+esc(r.name||"No name given")+'</div>'+
+      '<div class="meta">'+esc(whenText(r.at))+' · '+(r.shared?'Shared with the church':r.share?'May be shared':'For the elders only')+'</div>'+
+      '<p style="margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.text)+'</p>'+
+      '<div class="row" style="margin-top:8px">'+(r.share&&!r.shared?'<button class="xbtn" type="button" data-share="'+esc(r.id)+'">Share with the church</button>':'')+
+      '<button class="xbtn" type="button" data-del="'+esc(r.id)+'">Delete</button></div></div></li>';
+  }).join("");
+  $("inboxEmpty").hidden=all.length>0;
+  var shared=all.filter(function(r){ return r.shared; });
+  $("sharedList").innerHTML=shared.map(function(r){
+    return '<li><div class="grow"><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.text)+'</p><div class="meta">'+esc(r.name||"A member")+' · '+esc(whenText(r.at))+'</div></div></li>';
+  }).join("");
+  $("sharedCard").hidden=shared.length===0;
+}
+var memPrayers=[], memAnn=[];
+function savePrayers(a){ memPrayers=a; store.set("fcbc-prayers",a); renderPrayers(); }
+function renderAnnDesk(){
+  var a=store.get("fcbc-announce",memAnn);
+  $("annList").innerHTML=a.map(function(x){
+    return '<li><div class="grow"><div class="t">'+esc(x.title)+'</div><div class="meta">'+esc([x.date?fmt(isoToDayNum(x.date),{month:"short",day:"numeric",year:"numeric"}):"",x.detail||""].filter(Boolean).join(" · "))+'</div></div>'+
+      '<button class="xbtn" type="button" data-adel="'+esc(x.id)+'">Remove</button></li>';
+  }).join("");
+  $("annEmpty").hidden=a.length>0;
+}
+function initDesk(){
+  $("praySend").addEventListener("click",function(){
+    var text=$("prayText").value.trim();
+    if(!text){ $("prayStatus").textContent="Write your request first."; return; }
+    var all=store.get("fcbc-prayers",memPrayers).slice();
+    all.unshift({id:uid(),at:Date.now(),name:$("prayName").value.trim(),text:text,share:$("prayShare").checked,shared:false});
+    savePrayers(all);
+    $("prayText").value=""; $("prayShare").checked=false;
+    $("prayStatus").textContent="Saved to the Elders' desk. No email was sent.";
+  });
+  $("prayText").addEventListener("input",function(){ $("prayStatus").textContent=""; });
+  $("inboxList").addEventListener("click",function(e){
+    var all=store.get("fcbc-prayers",memPrayers).slice(), b=e.target.closest("[data-share],[data-del]"); if(!b) return;
+    var id=b.getAttribute("data-share")||b.getAttribute("data-del");
+    if(b.hasAttribute("data-del")){ all=all.filter(function(r){ return r.id!==id; }); savePrayers(all); return; }
+    all.forEach(function(r){ if(r.id===id) r.shared=true; }); savePrayers(all);
+    if(notify.prayer) sendAlert("Prayer request","A new prayer request has been shared","Open the Gather tab to read it and pray.","gather");
+  });
+  $("annPost").addEventListener("click",function(){
+    var title=$("annTitle").value.trim(), detail=$("annDetail").value.trim(), date=$("annDate").value;
+    if(!title){ $("annStatus").textContent="Add a title first."; return; }
+    var a=store.get("fcbc-announce",memAnn).slice();
+    a.push({id:uid(),title:title,detail:detail,date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:""});
+    memAnn=a; store.set("fcbc-announce",a);
+    if($("annAlert").checked && notify.special) sendAlert("Special notice",title,detail,"gather");
+    $("annTitle").value=""; $("annDetail").value=""; $("annDate").value="";
+    $("annStatus").textContent="Posted. It now shows on Home and Gather.";
+    renderAnnDesk(); renderAnnouncements();
+  });
+  $("annList").addEventListener("click",function(e){
+    var b=e.target.closest("[data-adel]"); if(!b) return;
+    var a=store.get("fcbc-announce",memAnn).filter(function(x){ return x.id!==b.getAttribute("data-adel"); });
+    memAnn=a; store.set("fcbc-announce",a); renderAnnDesk(); renderAnnouncements();
+  });
+  renderPrayers(); renderAnnDesk();
+}
+
+/* ---------- beliefs ---------- */
+function renderBeliefs(){
+  $("beliefs").innerHTML=CONFIG.beliefs.map(function(b){
+    return '<details><summary>'+esc(b[0])+'</summary><p>'+esc(b[1])+'</p></details>';
+  }).join("");
+}
+
+/* ---------- give (preview until CONFIG.giving.url is set) ---------- */
+var give={amount:50,other:false,freq:"One time"};
+function money(n){ return "$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}); }
+function giveAmount(){
+  if(!give.other) return give.amount;
+  var v=parseFloat(String($("giveOther").value).replace(/[^0-9.]/g,"")); return v>0?v:0;
+}
+function renderGive(){
+  $("giveAmounts").innerHTML=CONFIG.giving.amounts.map(function(a){
+    return '<button class="chip" type="button" data-amt="'+a+'" aria-pressed="'+(!give.other&&give.amount===a)+'">'+esc(money(a))+'</button>';
+  }).join("")+'<button class="chip" type="button" data-amt="other" aria-pressed="'+give.other+'">Other</button>';
+  $("giveOtherWrap").hidden=!give.other;
+  $("giveFreq").innerHTML=["One time","Weekly","Monthly"].map(function(f){
+    return '<button class="chip" type="button" data-freq="'+f+'" aria-pressed="'+(give.freq===f)+'">'+f+'</button>';
+  }).join("");
+  var amt=giveAmount();
+  $("giveSummary").textContent=amt? money(amt)+", "+give.freq.toLowerCase()+", to the "+$("giveFund").value : "Enter an amount to continue.";
+}
+function initGive(){
+  $("giveFund").innerHTML=CONFIG.giving.funds.map(function(f){ return '<option>'+esc(f)+'</option>'; }).join("");
+  $("giveAmounts").addEventListener("click",function(e){
+    var b=e.target.closest("[data-amt]"); if(!b) return; var v=b.getAttribute("data-amt");
+    if(v==="other"){ give.other=true; } else { give.other=false; give.amount=+v; }
+    renderGive(); if(give.other) $("giveOther").focus();
+  });
+  $("giveFreq").addEventListener("click",function(e){ var b=e.target.closest("[data-freq]"); if(b){ give.freq=b.getAttribute("data-freq"); renderGive(); } });
+  $("giveOther").addEventListener("input",function(){
+    var amt=giveAmount();
+    $("giveSummary").textContent=amt? money(amt)+", "+give.freq.toLowerCase()+", to the "+$("giveFund").value : "Enter an amount to continue.";
+  });
+  $("giveFund").addEventListener("change",renderGive);
+  $("giveBtn").addEventListener("click",function(){
+    if(CONFIG.giving.url){ var a=document.createElement("a"); a.href=CONFIG.giving.url; a.target="_blank"; a.rel="noopener"; a.click(); return; }
+    $("giveNote").hidden=false;
+  });
+  renderGive();
+}
+
+/* ---------- account and notification preferences (preview: this device only) ---------- */
+var PF=["Name","Email","Phone","Street","City","State","Zip"];
+var NOTIFY=[
+  {k:"meetings", t:"Meeting reminders", d:"15 minutes before each meeting you choose"},
+  {k:"m_worship", t:"Worship", d:"Sundays 9:30 AM", sub:true},
+  {k:"m_bibleHour", t:"Family Bible Hour", d:"Sundays 11:15 AM", sub:true},
+  {k:"m_prayer", t:"Prayer Meeting", d:"Wednesdays 7:00 PM", sub:true},
+  {k:"sermons", t:"New sermon posted", d:"When a recording is added"},
+  {k:"prayer", t:"Prayer requests", d:"Requests the elders share with the church"},
+  {k:"special", t:"Special notices", d:"Cancellations, schedule changes, and events"}
+];
+var notify=store.get("fcbc-notify",{meetings:true,m_worship:true,m_bibleHour:true,m_prayer:true,sermons:true,prayer:true,special:true});
+function renderNotify(){
+  $("notifyList").innerHTML=NOTIFY.filter(function(n){ return !n.sub || notify.meetings; }).map(function(n){
+    return '<li><div class="grow'+(n.sub?' sub':'')+'"><div class="t">'+esc(n.t)+'</div><div class="meta">'+esc(n.d)+'</div></div>'+
+      '<button class="switch" type="button" role="switch" data-n="'+n.k+'" aria-checked="'+!!notify[n.k]+'" aria-label="'+esc(n.t)+'"></button></li>';
+  }).join("");
+}
+var BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>';
+function renderPushExamples(){
+  var ex=[
+    ["Meeting reminder","Worship starts in 15 minutes","9:30 AM at the chapel and online. Tap to join."],
+    ["Prayer request","A new prayer request has been shared","Tap to read it and pray."],
+    ["Special notice","Example: Prayer meeting moved to 7:30 PM this week","Sent by the elders."],
+    ["New sermon","A new sermon has been posted","Tap to listen."]
+  ];
+  $("pushExamples").innerHTML=ex.map(function(e){
+    return '<div class="push"><div class="ico">'+BELL+'</div><div class="grow" style="min-width:0;flex:1">'+
+      '<div class="src"><span>Fenton Crossing · '+esc(e[0])+'</span><span>now</span></div>'+
+      '<div class="ttl">'+esc(e[1])+'</div><div class="bdy">'+esc(e[2])+'</div></div></div>';
+  }).join("")+'<p class="note">These are examples of the wording, not real alerts.</p>';
+}
+function initAccount(){
+  var pf=store.get("fcbc-profile",{});
+  PF.forEach(function(f){ $("pf"+f).value=pf[f]||""; $("pf"+f).addEventListener("input",function(){ $("pfStatus").textContent=""; }); });
+  $("pfSave").addEventListener("click",function(){
+    var out={}; PF.forEach(function(f){ out[f]=$("pf"+f).value.trim(); });
+    var em=out.Email;
+    if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ $("pfStatus").textContent="Check the email address. It should look like name@example.com."; return; }
+    store.set("fcbc-profile",out); $("pfStatus").textContent="Saved on this device.";
+  });
+  $("notifyList").addEventListener("click",function(e){
+    var b=e.target.closest("[data-n]"); if(!b) return; var k=b.getAttribute("data-n");
+    notify[k]=!notify[k]; store.set("fcbc-notify",notify); renderNotify();
+  });
+  renderNotify(); renderPushExamples();
+}
+
+/* ---------- tabs ---------- */
+var TABS=["home","sermons","bible","gather","give","faith","account","elders"];
+function show(){
+  var t=(location.hash||"").replace("#",""); if(TABS.indexOf(t)<0) t="home";
+  TABS.forEach(function(k){ $("v-"+k).classList.toggle("on",k===t); });
+  Array.prototype.forEach.call(document.querySelectorAll("nav.tabs a"),function(a){
+    if(a.getAttribute("data-tab")===t) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+  });
+  if(t==="account") $("acctLink").setAttribute("aria-current","page"); else $("acctLink").removeAttribute("aria-current");
+  $("main").scrollTop=0;
+}
+
+/* ---------- start ---------- */
+function refresh(){
+  var now=chapelNow();
+  renderNext(); renderUpcoming(); renderPlan(); renderAnnouncements(); checkReminders();
+}
+var latest=CONFIG.sermons[0];
+$("latestTitle").textContent=latest[1];
+$("latestMeta").textContent=latest[2]+" · "+sermonDate(latest[0]);
+initPlanControls(); initGive(); initAccount(); renderOnline(); renderBeliefs(); renderSermons(); initDesk(); initAlerts(); refresh(); show();
+window.addEventListener("hashchange",show);
+setInterval(refresh,30000);
+$("sermonSearch").addEventListener("input",renderSermons);
+$("sermonList").addEventListener("click",function(e){ var b=e.target.closest("[data-play]"); if(b) playSermon(b.getAttribute("data-play")); });
+$("audio").addEventListener("error",function(){ if($("audio").getAttribute("src")) $("audioFallback").hidden=false; });
+</script>
+</body>
+</html>
