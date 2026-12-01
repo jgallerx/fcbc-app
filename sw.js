@@ -1,6 +1,6 @@
 // Fenton Crossing Bible Chapel app: offline shell and notification taps. Bump VERSION after each upload.
-var VERSION="fcbc-v1";
-var SHELL=["./","index.html","logo.png","icon-192.png","icon-512.png","manifest.webmanifest"];
+var VERSION="fcbc-v2";
+var SHELL=["./","index.html","logo.png","icon-192.png","icon-512.png","manifest.webmanifest","meetings.ics"];
 self.addEventListener("install",function(e){ e.waitUntil(caches.open(VERSION).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); })); });
 self.addEventListener("activate",function(e){
   e.waitUntil(caches.keys().then(function(keys){ return Promise.all(keys.filter(function(k){ return k!==VERSION; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); }));

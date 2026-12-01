@@ -185,6 +185,13 @@ nav.tabs{grid-template-columns:repeat(6,1fr)!important}
       <div class="card river" id="nextCard"></div>
 
       <div class="card">
+        <div class="eyebrow">Verse for today</div>
+        <p id="verseText" style="font-family:var(--display);font-size:1.2rem;line-height:1.4"></p>
+        <div class="row between"><span class="meta" id="verseRef"></span>
+          <button class="btn ghost" id="verseShare" type="button">Share</button></div>
+      </div>
+
+      <div class="card">
         <div class="eyebrow">Latest sermon</div>
         <h2 id="latestTitle"></h2>
         <p class="meta" id="latestMeta"></p>
@@ -266,7 +273,9 @@ nav.tabs{grid-template-columns:repeat(6,1fr)!important}
       <p class="lede">Meeting times are Central Time. Sunday meetings are held at the chapel and online; the Wednesday prayer meeting is online only.</p>
 
       <h3>Next two weeks</h3>
-      <div class="card"><ul class="list" id="upcoming"></ul></div>
+      <div class="card"><ul class="list" id="upcoming"></ul>
+        <div class="row"><a class="btn ghost" href="meetings.ics">Add the weekly meetings to my calendar</a></div>
+        <p class="note">Adds Worship, Family Bible Hour, and the Prayer Meeting as repeating events in your phone's calendar.</p></div>
 
       <div class="card" id="announceCard">
         <div class="eyebrow">Announcements and special events</div>
@@ -570,6 +579,53 @@ function renderAnnouncements(){
   }).join("");
   $("announceList").innerHTML=html; $("announceEmpty").hidden=items.length>0;
   $("homeAnnounceList").innerHTML=html; $("homeAnnounce").hidden=items.length===0;
+}
+
+/* ---------- verse for today (King James Version, public domain; one per day, repeating every 31 days) ---------- */
+var VERSES=[
+["John 3:16","For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."],
+["Romans 5:8","But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us."],
+["Ephesians 2:8-9","For by grace are ye saved through faith; and that not of yourselves: it is the gift of God: Not of works, lest any man should boast."],
+["Romans 6:23","For the wages of sin is death; but the gift of God is eternal life through Jesus Christ our Lord."],
+["Psalm 23:1","The LORD is my shepherd; I shall not want."],
+["Proverbs 3:5-6","Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths."],
+["Philippians 4:6-7","Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God. And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus."],
+["Romans 8:28","And we know that all things work together for good to them that love God, to them who are the called according to his purpose."],
+["Isaiah 40:31","But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint."],
+["Psalm 119:105","Thy word is a lamp unto my feet, and a light unto my path."],
+["John 14:6","Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me."],
+["Matthew 11:28","Come unto me, all ye that labour and are heavy laden, and I will give you rest."],
+["Psalm 19:14","Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD, my strength, and my redeemer."],
+["Romans 10:9","That if thou shalt confess with thy mouth the Lord Jesus, and shalt believe in thine heart that God hath raised him from the dead, thou shalt be saved."],
+["Joshua 1:9","Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."],
+["Psalm 46:1","God is our refuge and strength, a very present help in trouble."],
+["John 8:12","Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life."],
+["1 John 1:9","If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness."],
+["Hebrews 11:1","Now faith is the substance of things hoped for, the evidence of things not seen."],
+["Galatians 2:20","I am crucified with Christ: nevertheless I live; yet not I, but Christ liveth in me: and the life which I now live in the flesh I live by the faith of the Son of God, who loved me, and gave himself for me."],
+["Romans 8:1","There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit."],
+["Psalm 118:24","This is the day which the LORD hath made; we will rejoice and be glad in it."],
+["Lamentations 3:22-23","It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness."],
+["John 10:28","And I give unto them eternal life; and they shall never perish, neither shall any man pluck them out of my hand."],
+["2 Corinthians 5:17","Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new."],
+["1 Peter 5:7","Casting all your care upon him; for he careth for you."],
+["Acts 16:31","And they said, Believe on the Lord Jesus Christ, and thou shalt be saved, and thy house."],
+["John 5:24","Verily, verily, I say unto you, He that heareth my word, and believeth on him that sent me, hath everlasting life, and shall not come into condemnation; but is passed from death unto life."],
+["1 John 5:13","These things have I written unto you that believe on the name of the Son of God; that ye may know that ye have eternal life, and that ye may believe on the name of the Son of God."],
+["Psalm 27:1","The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?"],
+["Hebrews 4:12","For the word of God is quick, and powerful, and sharper than any twoedged sword, piercing even to the dividing asunder of soul and spirit, and of the joints and marrow, and is a discerner of the thoughts and intents of the heart."]
+];
+function todaysVerse(){ return VERSES[chapelNow().dayNum % VERSES.length]; }
+function renderVerse(){ var v=todaysVerse(); $("verseText").textContent=v[1]; $("verseRef").textContent=v[0]+" (KJV)"; }
+function initVerse(){
+  $("verseShare").addEventListener("click",function(){
+    var v=todaysVerse(), text=v[1]+" "+v[0]+" (KJV)", btn=$("verseShare");
+    var done=function(t){ btn.textContent=t; setTimeout(function(){ btn.textContent="Share"; },1800); };
+    try{
+      if(navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+      navigator.clipboard.writeText(text).then(function(){ done("Copied"); },function(){ done("Could not copy"); });
+    }catch(e){ done("Could not copy"); }
+  });
 }
 
 /* ---------- sermons ---------- */
@@ -916,12 +972,12 @@ function show(){
 /* ---------- start ---------- */
 function refresh(){
   var now=chapelNow();
-  renderNext(); renderUpcoming(); renderPlan(); renderAnnouncements(); checkReminders();
+  renderNext(); renderUpcoming(); renderPlan(); renderAnnouncements(); renderVerse(); checkReminders();
 }
 var latest=CONFIG.sermons[0];
 $("latestTitle").textContent=latest[1];
 $("latestMeta").textContent=latest[2]+" · "+sermonDate(latest[0]);
-initPlanControls(); initGive(); initAccount(); renderOnline(); renderBeliefs(); renderSermons(); initDesk(); initAlerts(); refresh(); show();
+initPlanControls(); initGive(); initAccount(); renderOnline(); renderBeliefs(); renderSermons(); initDesk(); initAlerts(); initVerse(); refresh(); show();
 window.addEventListener("hashchange",show);
 setInterval(refresh,30000);
 $("sermonSearch").addEventListener("input",renderSermons);
